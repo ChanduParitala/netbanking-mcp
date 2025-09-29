@@ -1,0 +1,36 @@
+{
+  "name": "payment-success-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for payment gateway and bank success rate data",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "payment-success-mcp-server": "index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --inspect index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.4.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "mysql2": "^3.15.1",
+    "redis": "^4.7.1"
+  },
+  "keywords": [
+    "mcp",
+    "payments",
+    "fintech",
+    "banking",
+    "payment-gateway",
+    "transaction-analytics",
+    "success-rates",
+    "bank-integration"
+  ],
+  "author": "Your Company",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

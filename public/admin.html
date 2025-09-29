@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Key Management - Payment Success Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .api-key-result {
+            display: none;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #28a745;
+        }
+
+        .api-key-result.show {
+            display: block;
+        }
+
+        .api-key-display {
+            background: #fff;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            word-break: break-all;
+            margin: 10px 0;
+            border: 2px dashed #28a745;
+        }
+
+        .warning {
+            background: #fff3cd;
+            padding: 12px;
+            border-radius: 6px;
+            color: #856404;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .keys-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .keys-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .keys-table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .keys-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-bank {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .badge-pg {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .badge-active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .copy-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 API Key Management</h1>
+            <p class="subtitle">Payment Success Tracker - Partner Authentication Portal</p>
+        </div>
+
+        <!-- Create API Key Section -->
+        <div class="section">
+            <h2>Create New API Key</h2>
+            <form id="createKeyForm">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="entityType">Entity Type *</label>
+                        <select id="entityType" required>
+                            <option value="">Select Type</option>
+                            <option value="bank">Bank</option>
+                            <option value="payment_gateway">Payment Gateway</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="entityName">Entity Name *</label>
+                        <input type="text" id="entityName" placeholder="e.g., HDFC or Razorpay" required>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="entityId">Entity ID *</label>
+                        <input type="text" id="entityId" placeholder="Unique identifier" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="createdBy">Created By (Email) *</label>
+                        <input type="email" id="createdBy" placeholder="admin@example.com" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Generate API Key</button>
+            </form>
+
+            <div id="apiKeyResult" class="api-key-result">
+                <h3 style="color: #28a745; margin-bottom: 10px;">✓ API Key Created Successfully!</h3>
+                <div class="api-key-display" id="generatedKey"></div>
+                <button class="copy-btn" onclick="copyApiKey()">Copy API Key</button>
+                <div class="warning">
+                    ⚠️ <strong>Important:</strong> Please save this API key securely. You will not be able to see it again!
+                </div>
+            </div>
+        </div>
+
+        <!-- API Keys List Section -->
+        <div class="section">
+            <h2>Existing API Keys</h2>
+            <div style="margin-bottom: 20px;">
+                <label for="filterType">Filter by Type:</label>
+                <select id="filterType" onchange="loadApiKeys()">
+                    <option value="">All Types</option>
+                    <option value="bank">Banks</option>
+                    <option value="payment_gateway">Payment Gateways</option>
+                </select>
+                <button class="btn" onclick="loadApiKeys()" style="margin-left: 10px;">Refresh</button>
+            </div>
+
+            <div id="keysTableContainer">
+                <div class="loading">Loading API keys...</div>
+            </div>
+        </div>
+
+        <!-- API Testing Section -->
+        <div class="section">
+            <h2>Test API Key</h2>
+            <div class="form-group">
+                <label for="testApiKey">API Key</label>
+                <input type="text" id="testApiKey" placeholder="Enter API key to test">
+            </div>
+            <div class="form-group">
+                <label for="testEndpoint">Endpoint</label>
+                <select id="testEndpoint">
+                    <option value="/api/banks/success-rates">Bank Success Rates</option>
+                    <option value="/api/payment-gateways/stats">Payment Gateway Stats</option>
+                    <option value="/api/transactions/trends">Transaction Trends</option>
+                    <option value="/api/banks/failure-analysis">Failure Analysis</option>
+                </select>
+            </div>
+            <button class="btn" onclick="testApiKey()">Test API Key</button>
+            <div id="testResult" style="margin-top: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = window.location.origin;
+
+        // Create API Key
+        document.getElementById('createKeyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                entityType: document.getElementById('entityType').value,
+                entityName: document.getElementById('entityName').value,
+                entityId: document.getElementById('entityId').value,
+                createdBy: document.getElementById('createdBy').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/keys/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('generatedKey').textContent = result.data.apiKey;
+                    document.getElementById('apiKeyResult').classList.add('show');
+                    document.getElementById('createKeyForm').reset();
+                    
+                    // Reload keys list
+                    setTimeout(() => loadApiKeys(), 1000);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Failed to create API key: ' + error.message);
+            }
+        });
+
+        // Copy API Key
+        function copyApiKey() {
+            const apiKey = document.getElementById('generatedKey').textContent;
+            navigator.clipboard.writeText(apiKey).then(() => {
+                alert('API Key copied to clipboard!');
+            });
+        }
+
+        // Load API Keys
+        async function loadApiKeys() {
+            const filterType = document.getElementById('filterType').value;
+            const container = document.getElementById('keysTableContainer');
+            container.innerHTML = '<div class="loading">Loading API keys...</div>';
+
+            try {
+                const url = filterType 
+                    ? `${API_BASE_URL}/api/keys/list?entityType=${filterType}`
+                    : `${API_BASE_URL}/api/keys/list`;
+
+                const response = await fetch(url);
+                const result = await response.json();
+
+                if (result.success && result.data.length > 0) {
+                    let tableHtml = `
+                        <table class="keys-table">
+                            <thead>
+                                <tr>
+                                    <th>Entity Type</th>
+                                    <th>Entity Name</th>
+                                    <th>Entity ID</th>
+                                    <th>Created By</th>
+                                    <th>Created At</th>
+                                    <th>Last Used</th>
+                                    <th>Usage Count</th>
+                                    <th>Status</th>
+                                    <th>API Key Preview</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+                    result.data.forEach(key => {
+                        const typeClass = key.entityType === 'bank' ? 'badge-bank' : 'badge-pg';
+                        const statusClass = key.isActive ? 'badge-active' : 'badge-inactive';
+                        const statusText = key.isActive ? 'Active' : 'Inactive';
+                        const lastUsed = key.lastUsed ? new Date(key.lastUsed).toLocaleString() : 'Never';
+                        const createdAt = new Date(key.createdAt).toLocaleString();
+
+                        tableHtml += `
+                            <tr>
+                                <td><span class="badge ${typeClass}">${key.entityType}</span></td>
+                                <td><strong>${key.entityName}</strong></td>
+                                <td><code>${key.entityId}</code></td>
+                                <td>${key.createdBy}</td>
+                                <td>${createdAt}</td>
+                                <td>${lastUsed}</td>
+                                <td>${key.usageCount}</td>
+                                <td><span class="badge ${statusClass}">${statusText}</span></td>
+                                <td><code>${key.apiKeyPreview}</code></td>
+                                <td>
+                                    <div class="action-btns">
+                                        ${key.isActive ? 
+                                            `<button class="action-btn btn-danger" onclick="revokeKey('${key.apiKeyPreview}')">Revoke</button>` :
+                                            `<button class="action-btn btn-secondary" disabled>Revoked</button>`
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+
+                    tableHtml += '</tbody></table>';
+                    container.innerHTML = tableHtml;
+                } else if (result.success && result.data.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: #666;">No API keys found. Create one above to get started.</p>';
+                } else {
+                    container.innerHTML = '<p style="text-align: center; color: #dc3545;">Failed to load API keys.</p>';
+                }
+            } catch (error) {
+                container.innerHTML = `<p style="text-align: center; color: #dc3545;">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Revoke API Key
+async function revokeKey(apiKeyPreview) {
+    if (!confirm(`Are you sure you want to revoke this API key (${apiKeyPreview})?\n\nThis action cannot be undone.`)) {
+        return;
+    }
+
+    try {
+        // Extract the full key from our stored data
+        const fullKey = await getFullApiKey(apiKeyPreview);
+        
+        if (!fullKey) {
+            alert('Error: Could not find the full API key. Please refresh and try again.');
+            return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/api/keys/revoke`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ apiKey: fullKey })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            alert('API key revoked successfully!');
+            loadApiKeys(); // Reload the list
+        } else {
+            alert('Error: ' + result.error);
+        }
+    } catch (error) {
+        alert('Failed to revoke API key: ' + error.message);
+    }
+}
+
+// Helper function to get full API key from preview
+async function getFullApiKey(preview) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/keys/list`);
+        const result = await response.json();
+        
+        if (result.success) {
+            const key = result.data.find(k => k.apiKeyPreview === preview);
+            return key ? key.apiKeyFull : null;
+        }
+    } catch (error) {
+        console.error('Error fetching full key:', error);
+        return null;
+    }
+}
+
+        // Test API Key
+        async function testApiKey() {
+            const apiKey = document.getElementById('testApiKey').value;
+            const endpoint = document.getElementById('testEndpoint').value;
+            const resultDiv = document.getElementById('testResult');
+
+            if (!apiKey) {
+                alert('Please enter an API key to test');
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="loading">Testing API key...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                    headers: {
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div style="background: #d4edda; padding: 15px; border-radius: 8px; border-left: 4px solid #28a745;">
+                            <h4 style="color: #155724; margin-bottom: 10px;">✓ API Key Valid</h4>
+                            <p style="color: #155724; margin-bottom: 10px;">
+                                Authenticated as: <strong>${result.metadata?.requestedBy?.entityName || 'Unknown'}</strong> 
+                                (${result.metadata?.requestedBy?.entityType || 'Unknown'})
+                            </p>
+                            <details>
+                                <summary style="cursor: pointer; color: #155724; font-weight: 600;">View Response Data</summary>
+                                <pre style="background: white; padding: 10px; border-radius: 4px; margin-top: 10px; overflow-x: auto;">${JSON.stringify(result, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
+                            <h4 style="color: #721c24; margin-bottom: 10px;">✗ Authentication Failed</h4>
+                            <p style="color: #721c24;">${result.error || 'Invalid API key'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
+                        <h4 style="color: #721c24; margin-bottom: 10px;">✗ Request Failed</h4>
+                        <p style="color: #721c24;">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Load keys on page load
+        window.addEventListener('DOMContentLoaded', loadApiKeys);
+    </script>
+</body>
+</html>
