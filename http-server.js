@@ -39,8 +39,8 @@ class APIKeyStore {
     const apiKey = this.generateKey();
     const keyData = {
       apiKey,
-      entityType, // 'bank' or 'payment_gateway'
-      entityName, // 'HDFC', 'Razorpay', etc.
+      entityType, // 'bank', 'payment_gateway', or 'merchant'
+      entityName, // 'HDFC', 'Razorpay', 'MyAwesomeStore' etc.
       entityId,   // Unique identifier
       createdBy,  // Email or username
       createdAt: new Date().toISOString(),
@@ -104,117 +104,136 @@ class APIKeyStore {
   }
 }
 
-// Payment Data Service (your existing code)
+class MerchantStore {
+  constructor() {
+    this.storePath = path.join(process.cwd(), 'merchants.json');
+    this.merchants = [];
+    this.loadMerchants();
+  }
+
+  async loadMerchants() {
+    try {
+      const data = await fs.readFile(this.storePath, 'utf-8');
+      this.merchants = JSON.parse(data);
+      console.log(`Loaded ${this.merchants.length} merchants from storage`);
+    } catch (error) {
+      console.log('No existing merchants found, starting fresh');
+      this.merchants = [];
+    }
+  }
+
+  async saveMerchants() {
+    await fs.writeFile(this.storePath, JSON.stringify(this.merchants, null, 2));
+  }
+
+  async addMerchant(merchantData) {
+    // Check if merchant ID already exists
+    const existingMerchant = this.merchants.find(m => m.id === merchantData.id);
+    
+    if (existingMerchant) {
+      throw new Error(`Merchant ID '${merchantData.id}' already exists. Please use a unique ID.`);
+    }
+    
+    this.merchants.push(merchantData);
+    await this.saveMerchants();
+    console.log(`Saved merchant: ${merchantData.name} (${merchantData.id})`);
+    return merchantData;
+}
+
+  async listMerchants() {
+    return this.merchants;
+  }
+}
+
 class PaymentDataService {
   constructor() {
-    this.dbConnection = null;
-    console.log('PaymentDataService initialized for HTTP API');
+    console.log('PaymentDataService initialized with dynamic data generation');
+    
+    this.bankData = {
+      'HDFC': { successRate: 94.5, totalTransactions: 15420, successfulTransactions: 14572, baseline: 94.5, trend: 0 },
+      'ICICI': { successRate: 92.3, totalTransactions: 12890, successfulTransactions: 11897, baseline: 92.3, trend: 0 },
+      'SBI': { successRate: 89.7, totalTransactions: 18950, successfulTransactions: 17001, baseline: 89.7, trend: 0 },
+      'AXIS': { successRate: 91.2, totalTransactions: 9870, successfulTransactions: 9001, baseline: 91.2, trend: 0 },
+      'KOTAK': { successRate: 93.8, totalTransactions: 8750, successfulTransactions: 8208, baseline: 93.8, trend: 0 }
+    };
+
+    this.pgData = {
+  'razorpay': { successRate: 92.5, avgResponseTime: 2.3, uptime: 99.9, dailyVolume: 50000, baseline: 92.5, trend: 0 },
+  'payu': { successRate: 91.2, avgResponseTime: 2.8, uptime: 99.7, dailyVolume: 35000, baseline: 91.2, trend: 0 },
+  'stripe': { successRate: 93.8, avgResponseTime: 2.0, uptime: 99.95, dailyVolume: 65000, baseline: 93.8, trend: 0 },
+  'cashfree': { successRate: 90.8, avgResponseTime: 2.5, uptime: 99.6, dailyVolume: 42000, baseline: 90.8, trend: 0 }
+};
+    
+    setInterval(() => this._updateMockData(), 10000);
+  }
+
+  _updateMockData() {
+    const now = new Date();
+    const hour = now.getHours();
+    
+    const isPeakHour = (hour >= 10 && hour <= 12) || (hour >= 15 && hour <= 17) || (hour >= 20 && hour <= 22);
+    const loadFactor = isPeakHour ? 1.5 : 1.0;
+    
+    for (const bank in this.bankData) {
+      const data = this.bankData[bank];
+      
+      if (Math.random() < 0.2) {
+        data.trend = (Math.random() - 0.5) * 0.3;
+      }
+      
+      const noise = (Math.random() - 0.5) * 0.4 * loadFactor;
+      const change = data.trend + noise;
+      data.successRate = Math.max(87.0, Math.min(97.0, data.successRate + change));
+      data.successRate = parseFloat(data.successRate.toFixed(1));
+      
+      const newTxns = Math.floor(Math.random() * 13) + 3;
+      const successfulTxns = Math.floor(newTxns * (data.successRate / 100));
+      data.totalTransactions += newTxns;
+      data.successfulTransactions += successfulTxns;
+    }
+
+    for (const pg in this.pgData) {
+      const data = this.pgData[pg];
+      
+      if (Math.random() < 0.15) {
+        data.trend = (Math.random() - 0.5) * 0.25;
+      }
+      
+      const noise = (Math.random() - 0.5) * 0.3 * loadFactor;
+      data.successRate = Math.max(90.0, Math.min(98.0, data.successRate + data.trend + noise));
+      data.successRate = parseFloat(data.successRate.toFixed(1));
+      
+      const rtNoise = (Math.random() - 0.5) * 0.3 * loadFactor;
+      data.avgResponseTime = Math.max(1.5, Math.min(4.5, data.avgResponseTime + rtNoise));
+      data.avgResponseTime = parseFloat(data.avgResponseTime.toFixed(1));
+      
+      const volumeChange = Math.floor((Math.random() - 0.5) * 1000 * loadFactor);
+      data.dailyVolume = Math.max(20000, data.dailyVolume + volumeChange);
+      
+      const uptimeChange = (Math.random() - 0.5) * 0.05;
+      data.uptime = Math.max(99.0, Math.min(100.0, data.uptime + uptimeChange));
+      data.uptime = parseFloat(data.uptime.toFixed(1));
+    }
+
+    console.log(`[${now.toLocaleTimeString()}] Data updated - Peak hour: ${isPeakHour}`);
   }
 
   async getBankSuccessRates(timeframe = '24h', bankId = null) {
-    const mockData = {
-      'HDFC': { successRate: 94.5, totalTransactions: 15420, successfulTransactions: 14572 },
-      'ICICI': { successRate: 92.3, totalTransactions: 12890, successfulTransactions: 11897 },
-      'SBI': { successRate: 89.7, totalTransactions: 18950, successfulTransactions: 17001 },
-      'AXIS': { successRate: 91.2, totalTransactions: 9870, successfulTransactions: 9001 },
-      'KOTAK': { successRate: 93.8, totalTransactions: 8750, successfulTransactions: 8208 }
-    };
-
-    if (bankId && bankId.toUpperCase() in mockData) {
-      return { [bankId.toUpperCase()]: mockData[bankId.toUpperCase()] };
+    if (bankId && bankId.toUpperCase() in this.bankData) {
+      return { [bankId.toUpperCase()]: this.bankData[bankId.toUpperCase()] };
     } else if (bankId) {
       return {};
     }
-    return mockData;
+    return this.bankData;
   }
 
   async getPaymentGatewayStats(pgId = null) {
-    const mockPGData = {
-      'razorpay': { successRate: 93.1, avgResponseTime: 2.3, uptime: 99.9, dailyVolume: 50000 },
-      'payu': { successRate: 91.8, avgResponseTime: 2.8, uptime: 99.7, dailyVolume: 35000 },
-      'ccavenue': { successRate: 90.5, avgResponseTime: 3.1, uptime: 99.5, dailyVolume: 28000 },
-      'instamojo': { successRate: 89.2, avgResponseTime: 3.5, uptime: 99.2, dailyVolume: 15000 },
-      'phonepe': { successRate: 94.2, avgResponseTime: 2.1, uptime: 99.8, dailyVolume: 75000 }
-    };
-
-    if (pgId && pgId.toLowerCase() in mockPGData) {
-      return { [pgId.toLowerCase()]: mockPGData[pgId.toLowerCase()] };
+    if (pgId && pgId.toLowerCase() in this.pgData) {
+      return { [pgId.toLowerCase()]: this.pgData[pgId.toLowerCase()] };
     } else if (pgId) {
       return {};
     }
-    return mockPGData;
-  }
-
-  async getTransactionTrends(timeframe = '7d') {
-    const trendsByTimeframe = {
-      '1d': {
-        overall_success_rate: 92.8,
-        peak_hours: ['11:00-12:00', '16:00-17:00', '20:00-21:00'],
-        declining_banks: ['SBI'],
-        improving_banks: ['HDFC'],
-        avg_transaction_value: 2650.50,
-        total_volume: 125000
-      },
-      '7d': {
-        overall_success_rate: 92.4,
-        peak_hours: ['10:00-12:00', '15:00-17:00'],
-        declining_banks: ['SBI', 'ICICI'],
-        improving_banks: ['HDFC', 'AXIS'],
-        avg_transaction_value: 2450.75,
-        total_volume: 875000
-      },
-      '30d': {
-        overall_success_rate: 91.9,
-        peak_hours: ['10:00-12:00', '15:00-17:00', '20:00-22:00'],
-        declining_banks: ['SBI'],
-        improving_banks: ['HDFC', 'AXIS', 'KOTAK'],
-        avg_transaction_value: 2380.25,
-        total_volume: 3750000
-      }
-    };
-
-    return {
-      timeframe,
-      trends: trendsByTimeframe[timeframe] || trendsByTimeframe['7d']
-    };
-  }
-
-  async getFailureAnalysis(bankId = null, timeframe = '24h') {
-    const failureData = {
-      'HDFC': {
-        total_failures: 848,
-        failure_rate: 5.5,
-        top_failure_reasons: {
-          'network_timeout': 45,
-          'insufficient_funds': 35,
-          'technical_decline': 12,
-          'others': 8
-        }
-      },
-      'SBI': {
-        total_failures: 1949,
-        failure_rate: 10.3,
-        top_failure_reasons: {
-          'bank_server_down': 40,
-          'network_timeout': 30,
-          'insufficient_funds': 25,
-          'others': 5
-        }
-      }
-    };
-
-    if (bankId && bankId.toUpperCase() in failureData) {
-      return {
-        bank: bankId.toUpperCase(),
-        timeframe,
-        ...failureData[bankId.toUpperCase()]
-      };
-    }
-
-    return {
-      timeframe,
-      summary: failureData
-    };
+    return this.pgData;
   }
 }
 
@@ -223,9 +242,10 @@ class PaymentHTTPServer {
     this.app = express();
     this.paymentService = new PaymentDataService();
     this.apiKeyStore = new APIKeyStore();
+    this.merchantStore = new MerchantStore();
     this.setupMiddleware();
     this.setupRoutes();
-  }
+}
 
   setupMiddleware() {
     this.app.use(cors());
@@ -311,10 +331,10 @@ class PaymentHTTPServer {
           });
         }
 
-        if (!['bank', 'payment_gateway'].includes(entityType)) {
+        if (!['bank', 'payment_gateway', 'merchant'].includes(entityType)) {
           return res.status(400).json({
             success: false,
-            error: 'entityType must be either "bank" or "payment_gateway"'
+            error: 'entityType must be one of "bank", "payment_gateway", or "merchant"'
           });
         }
 
@@ -351,19 +371,18 @@ class PaymentHTTPServer {
         const { entityType } = req.query;
         const keys = await this.apiKeyStore.listKeys(entityType);
         
-        // Don't return full API keys in the preview, but include them for admin operations
-const safeKeys = keys.map(k => ({
-    entityType: k.entityType,
-    entityName: k.entityName,
-    entityId: k.entityId,
-    createdBy: k.createdBy,
-    createdAt: k.createdAt,
-    lastUsed: k.lastUsed,
-    usageCount: k.usageCount,
-    isActive: k.isActive,
-    apiKeyPreview: k.apiKey.substring(0, 15) + '...',
-    apiKeyFull: k.apiKey  // Include full key for admin operations
-}));
+        const safeKeys = keys.map(k => ({
+            entityType: k.entityType,
+            entityName: k.entityName,
+            entityId: k.entityId,
+            createdBy: k.createdBy,
+            createdAt: k.createdAt,
+            lastUsed: k.lastUsed,
+            usageCount: k.usageCount,
+            isActive: k.isActive,
+            apiKeyPreview: k.apiKey.substring(0, 15) + '...',
+            apiKeyFull: k.apiKey 
+        }));
 
         res.json({
           success: true,
@@ -506,6 +525,25 @@ const safeKeys = keys.map(k => ({
         }
       }
     );
+
+    this.app.post('/api/merchants/save', async (req, res) => {
+    try {
+        const merchantData = req.body;
+        await this.merchantStore.addMerchant(merchantData);
+        res.json({ success: true, message: 'Merchant saved successfully' });
+    } catch (error) {
+        res.status(400).json({ success: false, error: error.message });
+    }
+});
+
+this.app.get('/api/merchants/list', async (req, res) => {
+    try {
+        const merchants = await this.merchantStore.listMerchants();
+        res.json({ success: true, data: merchants });
+    } catch (error) {
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
 
     // Transaction trends
     this.app.get('/api/transactions/trends',

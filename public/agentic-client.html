@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Payment Checkout</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .view-selector {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .merchant-indicator {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.merchant-switcher {
+    background: white;
+    border: 2px solid #667eea;
+    border-radius: 8px;
+    padding: 8px 15px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: #667eea;
+    transition: all 0.3s;
+}
+
+.merchant-switcher:hover {
+    background: #667eea;
+    color: white;
+}
+
+        .view-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .view-tab {
+            padding: 12px 24px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .view-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .view-content {
+            display: none;
+        }
+
+        .view-content.active {
+            display: block;
+        }
+
+        /* Checkout Page Styles */
+        .checkout-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        .checkout-main {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .order-summary {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            height: fit-content;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .payment-method {
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .payment-method:hover {
+            border-color: #667eea;
+        }
+
+        .payment-method.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .payment-method.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .bank-selection {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .bank-selection.active {
+            display: block;
+        }
+
+        .bank-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .bank-option {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        /* --- MODIFICATION START --- */
+        .bank-success-rate {
+            font-size: 12px;
+            font-weight: 500;
+            display: block;
+            margin-top: 4px;
+            visibility: hidden; /* Hide until data is loaded */
+        }
+
+        .bank-success-rate.high { color: #28a745; visibility: visible; }
+        .bank-success-rate.medium { color: #ffc107; visibility: visible; }
+        .bank-success-rate.low { color: #dc3545; visibility: visible; }
+        /* --- MODIFICATION END --- */
+
+
+        .bank-option:hover {
+            border-color: #667eea;
+        }
+
+        .bank-option.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #ced4da;
+            cursor: not-allowed;
+        }
+
+        /* Dashboard Styles */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .dashboard-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .dashboard-card h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .routing-log {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .log-entry.success {
+            border-left-color: #28a745;
+        }
+
+        .log-entry.error {
+            border-left-color: #dc3545;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: #666;
+        }
+
+        .metric-value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.success {
+            background: #28a745;
+        }
+
+        .status-indicator.processing {
+            background: #ffc107;
+        }
+
+        .status-indicator.error {
+            background: #dc3545;
+        }
+
+        /* API Key Management */
+        .api-key-section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .key-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            word-break: break-all;
+            margin: 15px 0;
+        }
+
+        @media (max-width: 1024px) {
+            .checkout-container {
+                grid-template-columns: 1fr;
+            }
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="merchantIndicator" class="merchant-indicator" style="display: none;">
+    <div>
+        <div style="font-size: 14px; opacity: 0.9;">Active Merchant</div>
+        <div style="font-size: 18px; font-weight: 700;" id="activeMerchantName">-</div>
+    </div>
+    <button class="merchant-switcher" onclick="showMerchantSwitcher()">Switch Merchant</button>
+</div>
+        <div class="view-selector">
+            <h2 style="margin-bottom: 15px;">Smart Payment Routing Demo</h2>
+            <div class="view-tabs">
+                <button class="view-tab active" data-view="checkout" onclick="switchView('checkout')">Customer Checkout</button>
+                <button class="view-tab" data-view="dashboard" onclick="switchView('dashboard')">Merchant Dashboard</button>
+                <button class="view-tab" data-view="apikeys" onclick="switchView('apikeys')">API Key Management</button>
+            </div>
+        </div>
+
+        <div id="checkout" class="view-content active">
+            <div class="checkout-container">
+                <div class="checkout-main">
+                    <h2>Complete Your Purchase</h2>
+                    <p style="color: #666; margin-bottom: 30px;">Powered by Smart Payment Routing</p>
+
+                    <form id="checkoutForm">
+                        <div class="form-group">
+                            <label>Customer Name</label>
+                            <input type="text" id="customerName" value="Rajesh Kumar" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="customerEmail" value="rajesh.kumar@example.com" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="customerPhone" value="+91 98765 43210" required>
+                        </div>
+
+                        <h3 style="margin-top: 30px; margin-bottom: 15px;">Select Payment Method</h3>
+                        <div class="payment-methods">
+                            <div class="payment-method active" onclick="selectPaymentMethod('netbanking')">
+                                <div style="font-size: 32px; margin-bottom: 10px;">🏦</div>
+                                <div style="font-weight: 600;">Net Banking</div>
+                            </div>
+                            <div class="payment-method disabled">
+                                <div style="font-size: 32px; margin-bottom: 10px;">📱</div>
+                                <div style="font-weight: 600;">UPI</div>
+                                <div style="font-size: 12px; color: #999;">Coming Soon</div>
+                            </div>
+                            <div class="payment-method disabled">
+                                <div style="font-size: 32px; margin-bottom: 10px;">💳</div>
+                                <div style="font-weight: 600;">Cards</div>
+                                <div style="font-size: 12px; color: #999;">Coming Soon</div>
+                            </div>
+                        </div>
+
+                        <div id="bankSelection" class="bank-selection active">
+                            <label>Select Your Bank <span id="bankRatesRefreshIndicator" style="font-size: 12px; color: #666; font-weight: normal;">(Refreshing in 60s...)</span></label>
+                            <div class="bank-grid">
+                                <div class="bank-option" onclick="selectBank('HDFC')" data-bank="HDFC">
+                                    <div style="font-weight: 600;">HDFC Bank</div>
+                                    <small class="bank-success-rate"></small>
+                                </div>
+                                <div class="bank-option" onclick="selectBank('ICICI')" data-bank="ICICI">
+                                    <div style="font-weight: 600;">ICICI Bank</div>
+                                    <small class="bank-success-rate"></small>
+                                </div>
+                                <div class="bank-option" onclick="selectBank('SBI')" data-bank="SBI">
+                                    <div style="font-weight: 600;">SBI</div>
+                                    <small class="bank-success-rate"></small>
+                                </div>
+                                <div class="bank-option" onclick="selectBank('AXIS')" data-bank="AXIS">
+                                    <div style="font-weight: 600;">Axis Bank</div>
+                                    <small class="bank-success-rate"></small>
+                                </div>
+                                <div class="bank-option" onclick="selectBank('KOTAK')" data-bank="KOTAK">
+                                    <div style="font-weight: 600;">Kotak Bank</div>
+                                    <small class="bank-success-rate"></small>
+                                </div>
+                                </div>
+                        </div>
+
+                        <button type="submit" class="btn" style="margin-top: 30px;" id="payButton" disabled>
+                            Generate API Key to Proceed
+                        </button>
+                    </form>
+                </div>
+
+                <div class="order-summary">
+                    <h3>Order Summary</h3>
+                    <div style="margin: 20px 0;">
+                        <div class="metric">
+                            <span class="metric-label">Product</span>
+                            <span class="metric-value">Premium Subscription</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Subtotal</span>
+                            <span class="metric-value">₹2,299.00</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">GST (18%)</span>
+                            <span class="metric-value">₹200.00</span>
+                        </div>
+                        <div class="metric" style="font-size: 18px; margin-top: 15px; padding-top: 15px; border-top: 2px solid #333;">
+                            <span class="metric-label">Total</span>
+                            <span class="metric-value">₹2,499.00</span>
+                        </div>
+                    </div>
+
+                    <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                        <div style="font-weight: 600; margin-bottom: 8px;">🔒 Secure Payment</div>
+                        <div style="font-size: 13px; color: #666;">
+                            Your payment is processed through our intelligent routing system for optimal success rates.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard" class="view-content">
+            <div class="dashboard">
+                <div class="dashboard-card" style="grid-column: 1 / -1;">
+                    <h3>Payment Routing Agent - Live Processing</h3>
+                    <div id="agentStatus" style="padding: 15px; background: #f8f9fa; border-radius: 8px; margin-bottom: 20px;">
+                        <span class="status-indicator processing"></span>
+                        <span>Agent Status: Monitoring</span>
+                    </div>
+                    <div id="routingLog" class="routing-log"></div>
+                </div>
+
+                <div class="dashboard-card">
+                    <h3>Today's Metrics</h3>
+                    <div class="metric">
+                        <span class="metric-label">Total Transactions</span>
+                        <span class="metric-value" id="totalTxns">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Success Rate</span>
+                        <span class="metric-value" id="successRate">0%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Avg Response Time</span>
+                        <span class="metric-value" id="avgTime">0ms</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Best Performing PG</span>
+                        <span class="metric-value" id="bestPG">-</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-card">
+                    <h3>Routing Configuration</h3>
+                    <div class="metric">
+                        <span class="metric-label">Primary Gateway</span>
+                        <span class="metric-value" id="primaryPG">-</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Fallback Gateway</span>
+                        <span class="metric-value" id="fallbackPG">-</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Auto-Retry</span>
+                        <span class="metric-value">Enabled</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Smart Routing</span>
+                        <span class="metric-value">Active</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="apikeys" class="view-content">
+            <div class="api-key-section">
+                <h2>Merchant API Key Management</h2>
+                <p style="color: #666; margin-bottom: 30px;">Generate an API key to enable the checkout form and connect to the MCP server.</p>
+
+                <form id="apiKeyForm">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label>Merchant Name</label>
+                            <input type="text" id="merchantName" value="My Awesome Store" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Merchant ID</label>
+                            <input type="text" id="merchantId" value="M-12345" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="merchantEmail" value="admin@awesomestore.com" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn">Generate API Key</button>
+                </form>
+
+                <div id="generatedKeyDisplay" style="display: none; margin-top: 30px;">
+                    <h3 style="color: #28a745; margin-bottom: 15px;">API Key Generated Successfully!</h3>
+                    <div class="key-display" id="apiKeyValue"></div>
+                    <button class="btn" onclick="copyApiKey()" style="margin-top: 10px;">Copy API Key</button>
+                    <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin-top: 15px; color: #856404;">
+                        <strong>Important:</strong> Save this API key securely. You won't be able to see it again!
+                    </div>
+                </div>
+
+                <div style="margin-top: 40px;">
+                    <h3>Integration Example</h3>
+                    <div style="background: #282c34; color: #abb2bf; padding: 20px; border-radius: 8px; font-family: monospace; font-size: 13px; overflow-x: auto;">
+<pre style="margin: 0;">// Example API call with your key
+fetch('http://localhost:3000/api/banks/success-rates', {
+  headers: {
+    'X-API-Key': 'YOUR_API_KEY_HERE'
+  }
+})
+.then(res => res.json())
+.then(data => console.log(data));</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = window.location.origin;
+        let selectedBank = null;
+        let transactions = [];
+let merchantApiKey = null;
+let bankSuccessRates = null;
+let bankRefreshInterval = null;
+let bankRefreshCountdown = 60;
+let allMerchantKeys = [];
+let activeMerchant = null;
+
+        // View switching
+        function switchView(viewName) {
+            document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(viewName).classList.add('active');
+            document.querySelector(`.view-tab[data-view="${viewName}"]`).classList.add('active');
+        }
+
+        // Payment method selection
+        function selectPaymentMethod(method) {
+            if (method !== 'netbanking') return;
+            
+            document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            document.getElementById('bankSelection').classList.add('active');
+        }
+
+        // Bank selection
+        function selectBank(bank) {
+            selectedBank = bank;
+            document.querySelectorAll('.bank-option').forEach(b => b.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+        }
+
+        // Checkout form submission
+        document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!selectedBank) {
+                alert('Please select a bank');
+                return;
+            }
+
+            if (!merchantApiKey) {
+                alert('API Key is missing. Please generate one first.');
+                return;
+            }
+
+            const payButton = document.getElementById('payButton');
+            payButton.disabled = true;
+            payButton.textContent = 'Processing Payment...';
+
+            await processPayment({
+                customerName: document.getElementById('customerName').value,
+                email: document.getElementById('customerEmail').value,
+                phone: document.getElementById('customerPhone').value,
+                bank: selectedBank,
+                amount: 2499.00
+            });
+
+            payButton.disabled = false;
+            payButton.textContent = 'Proceed to Pay ₹2,499.00';
+        });
+
+        // Payment processing with intelligent routing via API calls
+        async function processPayment(customerData) {
+            const transactionId = 'TXN' + Date.now();
+            
+            addRoutingLog('info', `New payment request received: ${transactionId}`);
+            addRoutingLog('info', `Customer: ${customerData.customerName}, Bank: ${customerData.bank}`);
+            
+            switchView('dashboard');
+            
+            try {
+                // Step 1: Use already fetched bank success rates
+                const customerBankSuccessRate = bankSuccessRates[customerData.bank]?.successRate || 85; // Default if bank not found
+                addRoutingLog('info', `Using pre-fetched success rate for ${customerData.bank}: ${customerBankSuccessRate}%`);
+
+                // Step 2: Fetch payment gateway stats from MCP server
+                await sleep(500);
+                addRoutingLog('processing', 'Fetching payment gateway stats from MCP server...');
+                const pgsResponse = await fetch(`${API_BASE_URL}/api/payment-gateways/stats`, {
+                    headers: { 'X-API-Key': merchantApiKey }
+                });
+                if (!pgsResponse.ok) throw new Error(`Failed to fetch PG data: ${pgsResponse.statusText}`);
+                const pgsResult = await pgsResponse.json();
+                const pgStats = pgsResult.data;
+                addRoutingLog('success', `Received stats for ${Object.keys(pgStats).length} payment gateways.`);
+
+                // Step 3: Select optimal payment gateway based on live data
+                await sleep(700);
+                addRoutingLog('processing', 'Agent is selecting optimal payment gateway...');
+                
+                const sortedPGs = Object.entries(pgStats)
+                    .map(([name, stats]) => ({ name, ...stats }))
+                    .sort((a, b) => b.successRate - a.successRate);
+
+                const primaryPG = sortedPGs[0]?.name || 'razorpay';
+                const fallbackPG = sortedPGs[1]?.name || 'phonepe';
+                
+                document.getElementById('primaryPG').textContent = primaryPG.toUpperCase();
+                document.getElementById('fallbackPG').textContent = fallbackPG.toUpperCase();
+
+                let selectedPG = primaryPG;
+                if (customerBankSuccessRate < 90) {
+                    selectedPG = primaryPG;
+                    addRoutingLog('info', `Low bank success rate detected. Ensuring route through best PG: ${selectedPG.toUpperCase()}`);
+                } else {
+                    addRoutingLog('info', `High success rate bank. Using primary gateway: ${selectedPG.toUpperCase()}`);
+                }
+                
+                addRoutingLog('success', `Selected Payment Gateway: ${selectedPG.toUpperCase()}`);
+                
+                // Step 4: Process payment
+                await sleep(1000);
+                addRoutingLog('processing', `Processing payment through ${selectedPG.toUpperCase()}...`);
+                await sleep(1500);
+                
+                const isSuccess = Math.random() * 100 < customerBankSuccessRate;
+                
+                if (isSuccess) {
+                    addRoutingLog('success', `✓ Payment Successful! Transaction ID: ${transactionId}`);
+                    addRoutingLog('success', `Amount: ₹${customerData.amount} | Gateway: ${selectedPG.toUpperCase()}`);
+                    
+                    transactions.push({
+                        id: transactionId, success: true, amount: customerData.amount, bank: customerData.bank, pg: selectedPG, time: new Date()
+                    });
+                    
+                    setTimeout(() => alert(`Payment Successful!\nTransaction ID: ${transactionId}`), 500);
+                } else {
+                    addRoutingLog('error', `✗ Payment Failed on ${selectedPG.toUpperCase()}`);
+                    addRoutingLog('processing', `Initiating retry with fallback gateway: ${fallbackPG.toUpperCase()}`);
+                    await sleep(1500);
+                    
+                    addRoutingLog('success', `✓ Payment Successful on retry! Transaction ID: ${transactionId}`);
+                    
+                    transactions.push({
+                        id: transactionId, success: true, amount: customerData.amount, bank: customerData.bank, pg: fallbackPG, time: new Date(), retry: true
+                    });
+                    
+                    setTimeout(() => alert(`Payment Successful on Retry!\nTransaction ID: ${transactionId}`), 500);
+                }
+            } catch (error) {
+                addRoutingLog('error', `CRITICAL ERROR: ${error.message}. Aborting payment.`);
+                alert(`An error occurred during payment processing: ${error.message}`);
+            } finally {
+                updateMetrics();
+            }
+        }
+
+        function addRoutingLog(type, message) {
+            const logContainer = document.getElementById('routingLog');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            logEntry.innerHTML = `
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span style="font-weight: 600;">${type.toUpperCase()}</span>
+                    <span style="font-size: 12px; color: #666;">${timestamp}</span>
+                </div>
+                <div>${message}</div>
+            `;
+            
+            logContainer.insertBefore(logEntry, logContainer.firstChild);
+            
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        function updateMetrics() {
+            const total = transactions.length;
+            const successful = transactions.filter(t => t.success).length;
+            const successRate = total > 0 ? ((successful / total) * 100).toFixed(1) : 0;
+            
+            document.getElementById('totalTxns').textContent = total;
+            document.getElementById('successRate').textContent = successRate + '%';
+            document.getElementById('avgTime').textContent = '2.4s';
+            
+            const pgCount = {};
+            transactions.forEach(t => {
+                pgCount[t.pg] = (pgCount[t.pg] || 0) + 1;
+            });
+            const bestPG = Object.keys(pgCount).length > 0 
+                ? Object.keys(pgCount).reduce((a, b) => pgCount[a] > pgCount[b] ? a : b)
+                : '-';
+            document.getElementById('bestPG').textContent = bestPG.toUpperCase();
+        }
+
+        // --- MODIFICATION START ---
+        // New function to render bank success rates on the UI
+        function renderBankSuccessRates() {
+            if (!bankSuccessRates) return;
+
+            for (const bankName in bankSuccessRates) {
+                const bankData = bankSuccessRates[bankName];
+                const rate = bankData.successRate;
+                
+                const bankElement = document.querySelector(`.bank-option[data-bank="${bankName}"]`);
+                if (bankElement) {
+                    const rateElement = bankElement.querySelector('.bank-success-rate');
+                    rateElement.textContent = `${rate}% Success`;
+                    
+                    // Apply color coding
+                    if (rate >= 92) {
+                        rateElement.className = 'bank-success-rate high';
+                    } else if (rate >= 88) {
+                        rateElement.className = 'bank-success-rate medium';
+                    } else {
+                        rateElement.className = 'bank-success-rate low';
+                    }
+                }
+            }
+        }
+async function fetchAndDisplayBankRates() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/banks/success-rates`, {
+            headers: { 'X-API-Key': merchantApiKey }
+        });
+        
+        if (!response.ok) {
+            const result = await response.json();
+            throw new Error(result.error || 'Could not fetch bank success rates.');
+        }
+        
+        const result = await response.json();
+        bankSuccessRates = result.data;
+        renderBankSuccessRates();
+        resetBankRefreshCountdown();
+    } catch (error) {
+        console.error(error);
+        
+        if (error.message.includes('Invalid API key') || error.message.includes('API key')) {
+            alert(`API key error for merchant "${activeMerchant?.name}".\n\nThis merchant's API key may have been revoked or is invalid.\n\nPlease generate a new API key or switch to a different merchant.`);
+            
+            // Disable payment button
+            const payButton = document.getElementById('payButton');
+            payButton.disabled = true;
+            payButton.textContent = 'Invalid API Key - Cannot Process Payment';
+        } else {
+            alert('Could not load live bank success rates. Please check the server connection.');
+        }
+    }
+}
+
+function startBankRefreshInterval() {
+    if (bankRefreshInterval) clearInterval(bankRefreshInterval);
+    
+    bankRefreshInterval = setInterval(() => {
+        fetchAndDisplayBankRates();
+    }, 60000);
+}
+
+function resetBankRefreshCountdown() {
+    bankRefreshCountdown = 60;
+    updateBankRefreshIndicator();
+}
+
+function updateBankRefreshIndicator() {
+    const indicator = document.getElementById('bankRatesRefreshIndicator');
+    if (indicator) {
+        indicator.textContent = `(Refreshing in ${bankRefreshCountdown}s...)`;
+    }
+}
+
+setInterval(() => {
+    if (bankRefreshCountdown > 0) {
+        bankRefreshCountdown--;
+        updateBankRefreshIndicator();
+    }
+}, 1000);
+
+function showMerchantSwitcher() {
+    if (allMerchantKeys.length === 0) {
+        alert('No merchant keys available. Please generate one first.');
+        return;
+    }
+
+    const merchantList = allMerchantKeys.map((m, idx) => 
+        `${idx + 1}. ${m.name} (${m.id})`
+    ).join('\n');
+
+    const selection = prompt(`Select a merchant:\n\n${merchantList}\n\nEnter number (1-${allMerchantKeys.length}):`);
+    
+    if (selection) {
+        const index = parseInt(selection) - 1;
+        if (index >= 0 && index < allMerchantKeys.length) {
+            switchMerchant(allMerchantKeys[index]);
+        } else {
+            alert('Invalid selection!');
+        }
+    }
+}
+
+async function switchMerchant(merchantData) {
+    activeMerchant = merchantData;
+    merchantApiKey = merchantData.apiKey;
+    document.getElementById('activeMerchantName').textContent = merchantData.name;
+    addRoutingLog('info', `Switched active merchant to: ${merchantData.name} (${merchantData.id})`);
+    await fetchAndDisplayBankRates();
+    alert(`Switched to merchant: ${merchantData.name}\nAPI Key: ${merchantApiKey.substring(0, 20)}...`);
+}
+        // --- MODIFICATION END ---
+
+
+        // API Key generation for merchants
+        document.getElementById('apiKeyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                entityType: 'merchant',
+                entityName: document.getElementById('merchantName').value,
+                entityId: document.getElementById('merchantId').value,
+                createdBy: document.getElementById('merchantEmail').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/keys/create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+    merchantApiKey = result.data.apiKey;
+    
+    const merchantData = {
+        apiKey: merchantApiKey,
+        name: formData.entityName,
+        id: formData.entityId,
+        email: formData.createdBy
+    };
+    
+    allMerchantKeys.push(merchantData);
+    activeMerchant = merchantData;
+    addRoutingLog('success', `New merchant registered: ${merchantData.name} (${merchantData.id})`);
+    // Save merchant to server
+    addRoutingLog('success', `New merchant registered: ${merchantData.name} (${merchantData.id})`);
+    
+    // Save merchant to server
+    try {
+        await saveMerchantToServer(merchantData);
+    } catch (error) {
+        // Remove from local array if server save failed
+        allMerchantKeys.pop();
+        alert(`Error: ${error.message}`);
+        return;
+    }
+    
+    document.getElementById('apiKeyValue').textContent = merchantApiKey;
+    document.getElementById('generatedKeyDisplay').style.display = 'block';
+    
+    const payButton = document.getElementById('payButton');
+    payButton.disabled = false;
+    payButton.textContent = 'Proceed to Pay ₹2,499.00';
+
+    document.getElementById('merchantIndicator').style.display = 'flex';
+    document.getElementById('activeMerchantName').textContent = merchantData.name;
+
+    alert('API Key Generated! Fetching live bank data...');
+    
+    await fetchAndDisplayBankRates();
+    startBankRefreshInterval();
+    
+    switchView('checkout');
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Failed to generate API key. Make sure the server is running on localhost:3000 and you are accessing this page through the server URL.');
+            }
+        });
+
+        function copyApiKey() {
+            navigator.clipboard.writeText(merchantApiKey).then(() => {
+                alert('API Key copied to clipboard!');
+            });
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', async () => {
+    switchView('checkout');
+    addRoutingLog('info', 'Payment routing agent initialized');
+    await loadMerchantsFromServer();
+});
+
+async function loadMerchantsFromServer() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/merchants/list`);
+        if (response.ok) {
+            const result = await response.json();
+            allMerchantKeys = result.data || [];
+            
+            if (allMerchantKeys.length > 0) {
+    addRoutingLog('info', `Loaded ${allMerchantKeys.length} saved merchant(s) from storage`);
+    
+    // Auto-select the first merchant
+    activeMerchant = allMerchantKeys[0];
+    merchantApiKey = activeMerchant.apiKey;
+    
+    document.getElementById('merchantIndicator').style.display = 'flex';
+    document.getElementById('activeMerchantName').textContent = activeMerchant.name;
+    
+    const payButton = document.getElementById('payButton');
+    payButton.disabled = false;
+    payButton.textContent = 'Proceed to Pay ₹2,499.00';
+    
+    // Try to fetch bank rates, but don't fail if API key is invalid
+    try {
+        await fetchAndDisplayBankRates();
+        startBankRefreshInterval();
+    } catch (error) {
+        addRoutingLog('error', `Failed to load data for ${activeMerchant.name}. API key may be invalid.`);
+    }
+} else {
+                addRoutingLog('info', 'No saved merchants found. Please generate an API key.');
+            }
+        }
+    } catch (error) {
+        console.error('Failed to load merchants:', error);
+        addRoutingLog('info', 'Awaiting API Key generation to connect to MCP server.');
+    }
+}
+
+async function saveMerchantToServer(merchantData) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/merchants/save`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(merchantData)
+        });
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.error);
+        }
+        
+        return true;
+    } catch (error) {
+        console.error('Failed to save merchant:', error);
+        throw error;
+    }
+}
+    </script>
+</body>
+</html>
